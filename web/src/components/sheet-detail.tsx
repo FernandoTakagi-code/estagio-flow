@@ -7,10 +7,27 @@ import { Button } from './ui/button';
 import './sheet-detail.css';
 import { Assessment } from './assessment';
 
+const auditDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
+const activityDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UTC' });
+
+interface Approval {
+  id: string;
+  versao: number;
+  criadoEm: string;
+  professoraNome: string | null;
+  data: string | null;
+  horaInicio: string | null;
+  horaFim: string | null;
+  atividades: string | null;
+  vigente: boolean;
+  reabertaEm: string | null;
+}
+
 interface Summary {
+  historicoAprovacoes: Approval[];
   id: string; aluno: { nome: string }; disciplina: { nome: string; cargaHorariaTotal: number };
   turma: string; local: string; totalMinutos: number; pendentes: number; dataUltimoDia: string | null; revisao: string;
-  fechamento: { criadoEm: string; coren: string; totalMinutos: number; dataUltimoDia: string } | null;
+  fechamento: { professoraNome: string | null; criadoEm: string; coren: string; totalMinutos: number; dataUltimoDia: string } | null;
 }
 export function SheetDetail({ id, user, onClose, onChanged }: { id: string; user: User; onClose: () => void; onChanged: () => void }) {
   const [sheet, setSheet] = useState<Summary | null>(null);
@@ -48,7 +65,10 @@ export function SheetDetail({ id, user, onClose, onChanged }: { id: string; user
         <p>Registros pendentes: {sheet.pendentes}</p>
         <p>Último dia aprovado: {sheet.dataUltimoDia ? dateLabel(sheet.dataUltimoDia) : 'Sem registros aprovados'}</p>
       </div>
-      {sheet.fechamento ? <section className="notice"><h3>Ficha fechada</h3><p>COREN: {sheet.fechamento.coren}</p><p>Confirmado em {new Date(sheet.fechamento.criadoEm).toLocaleString('pt-BR')}</p><p>Os registros desta ficha estão bloqueados para alterações.</p></section> : <>
+      {sheet.fechamento ? <section className="notice"><h3>Ficha fechada</h3><p><strong>Responsável pelo fechamento:</strong> {sheet.fechamento.professoraNome ?? 'Nome indisponível no histórico'}</p>
+        <p><strong>COREN no fechamento:</strong> {sheet.fechamento.coren}</p>
+        <p><strong>Confirmado em:</strong> {auditDate.format(new Date(sheet.fechamento.criadoEm))}</p>
+        <p><strong>Total no fechamento:</strong> {hours(sheet.fechamento.totalMinutos)} · <strong>Último dia aprovado:</strong> {activityDate.format(new Date(sheet.fechamento.dataUltimoDia))}</p><p>Os registros desta ficha estão bloqueados para alterações.</p></section> : <>
         <p className="field-hint">Este fechamento reúne somente as horas deste vínculo. Outros vínculos continuam compondo o total da disciplina. Fechar esta ficha não declara a conclusão da disciplina inteira.</p>
         {user.perfil === 'professora' && <div className="record-form">
           {!user.coren && <p className="form-error">É necessário cadastrar seu COREN antes de fechar.</p>}
@@ -58,6 +78,20 @@ export function SheetDetail({ id, user, onClose, onChanged }: { id: string; user
           <Button disabled={busy || !confirmed || !user.coren || sheet.pendentes > 0 || sheet.totalMinutos === 0} onClick={() => void closeSheet()}>{busy ? 'Fechando…' : 'Fechar ficha definitivamente'}</Button>
         </div>}
       </>}
+      <section className="sheet-approval-history">
+        <h3>Histórico de aprovações</h3>
+        {sheet.historicoAprovacoes.length === 0 && <p className="field-hint">Esta ficha ainda não tem aprovações.</p>}
+        {sheet.historicoAprovacoes.map((approval) => <details key={approval.id}>
+          <summary>
+            <strong>{approval.data ? activityDate.format(new Date(approval.data)) + ' · ' : ''}Versão {approval.versao}</strong>
+            <span>{approval.vigente ? 'Aprovação vigente' : approval.reabertaEm ? 'Reaberta' : 'Aprovação anterior'}</span>
+            <span>{approval.professoraNome ?? 'Nome indisponível no histórico'} · {auditDate.format(new Date(approval.criadoEm))}</span>
+          </summary>
+          {approval.horaInicio && approval.horaFim && <p>{approval.horaInicio} – {approval.horaFim}</p>}
+          <p className="sheet-approved-activity">{approval.atividades ?? 'Atividade indisponível no histórico.'}</p>
+          {approval.reabertaEm && <p className="field-hint">Reaberta em {auditDate.format(new Date(approval.reabertaEm))}. Esta aprovação não conta no total.</p>}
+        </details>)}
+      </section>
       <Assessment id={id} user={user} onChanged={onChanged} />
     </>}
   </Modal>;

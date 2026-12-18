@@ -494,9 +494,15 @@ describe('fechamento definitivo por vínculo (MVP)', () => {
     expect(result.body.fechamento.snapshot.registros).toHaveLength(1);
     await context.prisma.usuario.updateMany({ where: { email: 'prof@example.test' }, data: { coren: 'COREN-ALTERADO', nome: 'Nome alterado' } });
     for (const bearer of [studentToken, teacherToken, coordinatorToken]) {
-      const saved = (await summary(record.fichaId, bearer)).body.ficha.fechamento;
+      const ficha = (await summary(record.fichaId, bearer)).body.ficha;
+      const saved = ficha.fechamento;
       expect(saved.coren).toBe('COREN-FICTICIO');
       expect(saved.snapshot.professora.nome).toBe('Pessoa Fictícia');
+      expect(saved.professoraNome).toBe('Pessoa Fictícia');
+      expect(ficha.historicoAprovacoes).toMatchObject([{
+        versao: 3, professoraNome: 'Pessoa Fictícia', vigente: true, reabertaEm: null, data: day,
+        atividades: result.body.fechamento.snapshot.registros[0].registro.atividades,
+      }]);
     }
     expect((await get(`/alunos/${studentId}/horas`)).body.disciplinas[0].minutosAprovados).toBe(270);
     expect((await get(`/registros/${record.id}`)).body.registro.fichaFechada).toBe(true);

@@ -14,3 +14,23 @@
   margin-top: 3px;
   accent-color: var(--primary);
 }
+
+.sheet-approval-history {
+  margin-block: 24px;
+}
+.sheet-approval-history details {
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+.sheet-approval-history summary {
+  cursor: pointer;
+  line-height: 1.6;
+}
+.sheet-approval-history summary span {
+  display: block;
+  color: var(--muted);
+}
+.sheet-approved-activity {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

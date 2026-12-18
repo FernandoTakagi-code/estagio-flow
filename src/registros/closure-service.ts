@@ -16,12 +16,41 @@ function summarize(sheet: Sheet) {
   const revisao = createHash('sha256').update(JSON.stringify(sheet.registros.map(({ id, versao, status }) => ({ id, versao, status })))).digest('hex');
   return { approved, pendentes, totalMinutos, dataUltimoDia, revisao };
 }
+function field(value: Prisma.JsonValue | undefined, key: string) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value[key] : undefined;
+}
+
+function snapshotText(value: Prisma.JsonValue | undefined, key: string) {
+  const text = field(value, key);
+  return typeof text === 'string' && text.trim() ? text : null;
+}
+
 function present(sheet: Sheet) {
   const { pendentes, totalMinutos, dataUltimoDia, revisao } = summarize(sheet);
   return { id: sheet.id, aluno: sheet.vinculo.matricula.aluno,
     disciplina: { nome: sheet.vinculo.estagio.disciplina.nome, cargaHorariaTotal: sheet.vinculo.estagio.disciplina.cargaHorariaTotal },
     turma: sheet.vinculo.estagio.turma.codigo, local: sheet.vinculo.estagio.campoEstagio.nome,
-    pendentes, totalMinutos, dataUltimoDia, revisao, fechamento: sheet.fechamento };
+    pendentes, totalMinutos, dataUltimoDia, revisao,
+    fechamento: sheet.fechamento ? {
+      ...sheet.fechamento,
+      professoraNome: snapshotText(field(sheet.fechamento.snapshot, 'professora'), 'nome'),
+    } : null,
+    historicoAprovacoes: sheet.registros.flatMap((record) => record.aprovacoes.map((approval) => {
+      const snapshot = field(approval.snapshot, 'registro');
+      return {
+        id: approval.id,
+        versao: approval.versao,
+        criadoEm: approval.criadoEm,
+        professoraNome: snapshotText(field(approval.snapshot, 'professora'), 'nome'),
+        data: snapshotText(snapshot, 'data'),
+        horaInicio: snapshotText(snapshot, 'horaInicio'),
+        horaFim: snapshotText(snapshot, 'horaFim'),
+        atividades: snapshotText(snapshot, 'atividades'),
+        vigente: record.status === 'aprovado' && record.versao === approval.versao && !approval.reabertura,
+        reabertaEm: approval.reabertura?.criadoEm ?? null,
+      };
+    })).sort((a, b) => b.criadoEm.getTime() - a.criadoEm.getTime() || a.id.localeCompare(b.id)),
+  };
 }
 export async function sheetDetail(actor: Actor, id: string) {
   return transaction(async (tx) => {
