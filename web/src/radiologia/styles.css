@@ -1,15 +1,14 @@
 html[data-course="radiologia"] {
   --primary: #a63809;
-  --forest: #37160c;
-  --accent: #f07423;
+  --primary-hover: #7a2809;
+  --primary-soft: #fff1e7;
+  --primary-outline: #c79b81;
+  --canvas: #fcf6ef;
+  --border: #eddfd2;
+  --portal-highlight: #ffd3a7;
+  --portal-gradient: linear-gradient(110deg, #35160e, #85330f 76%, #9b4117);
+  --accent: #ef7c26;
 }
-[data-course="radiologia"] :focus-visible { outline-color: #b34110; }
+[data-course="radiologia"] .hero .hero-actions .button-light { color: #6b290d; }
 [data-course="radiologia"] .hero,
-[data-course="radiologia"] .auth-visual {
-  background: linear-gradient(115deg, #37160c, #993207);
-  border-bottom: 5px solid #ff841f;
-}
-[data-course="radiologia"] .button-primary:hover { background: #7a2809; }
-[data-course="radiologia"] .button-outline { color: #8e300a; border-color: #b57855; }
-[data-course="radiologia"] .button-outline:hover { background: #fff1e7; border-color: var(--primary); }
-[data-course="radiologia"] .notice { border-color: #edc8ad; }
+[data-course="radiologia"] .auth-visual { border-bottom: 4px solid #ee7a2a; }

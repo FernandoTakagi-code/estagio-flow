@@ -56,7 +56,7 @@ export function SheetDetail({ id, user, onClose, onChanged }: { id: string; user
       setError(errorMessage(cause));
     } finally { setBusy(false); }
   }
-  return <Modal title="Ficha de estágio" description="Consulte horas, avaliação e fechamento deste vínculo." onClose={() => { if (!busy) onClose(); }}>
+  return <Modal title="Ficha de estágio" onClose={() => { if (!busy) onClose(); }}>
     {error && <p role="alert" className="form-error">{error}<Button variant="ghost" disabled={busy} onClick={() => { setError(''); void load().catch((cause: unknown) => setError(errorMessage(cause))); }}>Atualizar resumo</Button></p>}
     {notice && <p role="status" className="notice">{notice}</p>}
     {!sheet ? <p role="status">Carregando ficha…</p> : <>
@@ -69,12 +69,12 @@ export function SheetDetail({ id, user, onClose, onChanged }: { id: string; user
       {sheet.fechamento ? <section className="notice"><h3>Ficha fechada</h3><p><strong>Responsável pelo fechamento:</strong> {sheet.fechamento.professoraNome ?? 'Nome indisponível no histórico'}</p>
         <p><strong>COREN no fechamento:</strong> {sheet.fechamento.coren}</p>
         <p><strong>Confirmado em:</strong> {auditDate.format(new Date(sheet.fechamento.criadoEm))}</p>
-        <p><strong>Total no fechamento:</strong> {hours(sheet.fechamento.totalMinutos)} · <strong>Último dia aprovado:</strong> {activityDate.format(new Date(sheet.fechamento.dataUltimoDia))}</p><p>Os registros desta ficha estão bloqueados para alterações.</p></section> : isRadiology ? <p className="field-hint">Fechamento definitivo fora do piloto de Radiologia.</p> : <>
-        <p className="field-hint">Este fechamento reúne somente as horas deste vínculo. Outros vínculos continuam compondo o total da disciplina. Fechar esta ficha não declara a conclusão da disciplina inteira.</p>
+        <p><strong>Total no fechamento:</strong> {hours(sheet.fechamento.totalMinutos)} · <strong>Último dia aprovado:</strong> {activityDate.format(new Date(sheet.fechamento.dataUltimoDia))}</p></section> : isRadiology ? null : <>
+
         {user.perfil === 'professora' && <div className="record-form">
           {!user.coren && <p className="form-error">É necessário cadastrar seu COREN antes de fechar.</p>}
           {sheet.pendentes > 0 && <p className="form-error">Resolva rascunhos, enviados e devolvidos antes de fechar.</p>}
-          <p>Após confirmar, esta ficha não aceitará novos registros nem reabertura de aprovações.</p>
+          <p>O fechamento trava esta ficha e confirma apenas as horas deste vínculo.</p>
           <label className="closure-confirmation"><input type="checkbox" checked={confirmed} disabled={busy} onChange={(event) => setConfirmed(event.target.checked)} /><span>Confirmo as horas deste vínculo como preceptora e RT, com meu COREN cadastrado.</span></label>
           <Button disabled={busy || !confirmed || !user.coren || sheet.pendentes > 0 || sheet.totalMinutos === 0} onClick={() => void closeSheet()}>{busy ? 'Fechando…' : 'Fechar ficha definitivamente'}</Button>
         </div>}
