@@ -1,11 +1,11 @@
 import { prisma } from '../lib/prisma.js';
 import type { Transaction } from '../lib/transaction.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import type { CursoEstagio, Prisma } from '../generated/prisma/client.js';
 import { publicUserSelect } from './user-select.js';
 
-export const findCredentials = (email: string) => prisma.usuario.findUnique({ where: { email } });
-export const findSessionUser = (id: string) => prisma.usuario.findUnique({ where: { id }, select: { ...publicUserSelect, tokenVersao: true, senhaHash: true } });
-export const findInvite = (tokenHash: string) => prisma.conviteUsuario.findUnique({ where: { tokenHash } });
+export const findCredentials = (email: string, curso: CursoEstagio) => prisma.usuario.findUnique({ where: { email, instituicao: { curso } } });
+export const findSessionUser = (id: string, curso: CursoEstagio) => prisma.usuario.findUnique({ where: { id, instituicao: { curso } }, select: { ...publicUserSelect, tokenVersao: true, senhaHash: true } });
+export const findInvite = (tokenHash: string, curso: CursoEstagio) => prisma.conviteUsuario.findUnique({ where: { tokenHash, usuario: { instituicao: { curso } } } });
 export const insertUser = (tx: Transaction, data: Prisma.UsuarioUncheckedCreateInput) => tx.usuario.create({ data, select: publicUserSelect });
 export const insertCoordinator = (data: Prisma.UsuarioUncheckedCreateInput) => prisma.usuario.create({ data, select: publicUserSelect });
 export const insertInvite = (tx: Transaction, data: Prisma.ConviteUsuarioUncheckedCreateInput) => tx.conviteUsuario.create({ data });

@@ -9,6 +9,7 @@ import { Button } from './components/ui/button';
 import { errorMessage } from './lib/utils';
 // Access tokens in the fragment never enter HTTP requests or referrers.
 const fragment = new URLSearchParams(window.location.hash.slice(1));
+export const hasAccessLink = fragment.has('convite') || fragment.has('recuperacao');
 let initialInvite = fragment.get('convite') ?? ''; let initialReset = fragment.get('recuperacao') ?? '';
 if (initialInvite || initialReset) window.history.replaceState(null, '', window.location.pathname);
 export function App() {

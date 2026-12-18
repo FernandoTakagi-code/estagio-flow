@@ -15,7 +15,15 @@ enum Perfil {
   @@map("perfil")
 }
 
+enum CursoEstagio {
+  enfermagem
+  radiologia
+
+  @@map("curso_estagio")
+}
+
 model Instituicao {
+  curso         CursoEstagio       @default(enfermagem)
   id            String             @id @default(uuid()) @db.Uuid
   nome          String             @db.VarChar(200)
   criadoEm      DateTime           @default(now()) @map("criado_em") @db.Timestamptz(3)

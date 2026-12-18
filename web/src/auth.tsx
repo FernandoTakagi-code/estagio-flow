@@ -40,7 +40,7 @@ export function Auth({ onLogin, initialInvite, initialReset = '', notice }: { on
     {mode === 'invite' && documents?.exigido && <LegalChoices documents={documents} checked={checked} onChange={setChecked} disabled={busy} />}
     {mode === 'invite' && documentsError && <p className="form-error" role="alert">{documentsError}<Button variant="outline" onClick={() => { setChecked({ terms: false, privacy: false }); reload(); }}>Atualizar documentos</Button></p>}
     <Button type="submit" disabled={busy || (mode === 'invite' && (!documents || (documents.exigido && (!checked.terms || !checked.privacy))))} className="auth-submit">{busy ? 'Aguarde…' : defining ? 'Definir senha' : mode === 'forgot' ? 'Enviar instruções' : 'Entrar'}<ArrowRight size={18} /></Button>
-    <div className="auth-secondary-actions">
+    <div className="auth-secondary-actions"><a className="course-switch" href="./">Trocar curso</a>
       {mode === 'login' ? <><Button variant="ghost" disabled={busy} onClick={() => navigate('forgot')}>Esqueci minha senha</Button><Button variant="ghost" disabled={busy} onClick={() => navigate('invite')}>Recebi um convite</Button></> : <Button variant="ghost" disabled={busy} onClick={() => navigate('login')}>Voltar para o login</Button>}
     </div>
     {options.caixaDemonstracao && <div className="auth-demo-action"><Button variant="ghost" size="small" disabled={busy} onClick={() => setInbox(true)}>E-mails de demonstração</Button></div>}

@@ -1,3 +1,4 @@
+import type { CursoEstagio } from '../generated/prisma/client.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { queueAccessEmail } from '../email/service.js';
 import { validateAcknowledgement, recordAcknowledgement, type Acknowledgement } from '../legal/service.js';
@@ -15,8 +16,8 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
 const invalidInvite = () => new HttpError(400, 'Convite inválido ou expirado.');
 let dummyHash: Promise<string> | undefined;
 
-export async function authenticate(email: string, password: string) {
-  const user = await repository.findCredentials(email);
+export async function authenticate(email: string, password: string, curso: CursoEstagio = 'enfermagem') {
+  const user = await repository.findCredentials(email, curso);
   dummyHash ??= hashPassword(randomBytes(32).toString('hex'));
   const valid = await verifyPassword(password, user?.senhaHash ?? await dummyHash);
   if (!user?.ativo || !user.senhaHash || !valid) {
@@ -62,10 +63,10 @@ export async function reissueInvite(actor: Actor, id: string) {
   });
 }
 
-export async function acceptInvite(token: string, password: string, acknowledgement?: Acknowledgement) {
+export async function acceptInvite(token: string, password: string, acknowledgement?: Acknowledgement, curso: CursoEstagio = 'enfermagem') {
   const documents = validateAcknowledgement(acknowledgement);
   const tokenHash = digest(token);
-  const invite = await repository.findInvite(tokenHash);
+  const invite = await repository.findInvite(tokenHash, curso);
   if (!invite || invite.usadoEm || invite.revogadoEm || invite.expiraEm <= new Date()) throw invalidInvite();
   const senhaHash = await hashPassword(password);
 

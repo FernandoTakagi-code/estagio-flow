@@ -1,10 +1,11 @@
+import type { CursoEstagio } from '../generated/prisma/client.js';
 import type { RequestHandler } from 'express';
 import { findSessionUser } from './repository.js';
 import { HttpError } from '../lib/errors.js';
 import type { Actor } from './user-select.js';
 import type { TokenService } from './token.js';
 
-export function requireAuth(tokens: TokenService): RequestHandler {
+export function requireAuth(tokens: TokenService, curso: CursoEstagio): RequestHandler {
   return async (req, res, next) => {
     const match = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? '');
     if (!match?.[1]) throw new HttpError(401, 'Autenticação necessária.');
@@ -14,7 +15,7 @@ export function requireAuth(tokens: TokenService): RequestHandler {
     } catch {
       throw new HttpError(401, 'Sessão inválida ou expirada.');
     }
-    const user = await findSessionUser(claims.sub);
+    const user = await findSessionUser(claims.sub, curso);
     if (!user?.ativo || !user.senhaHash || user.tokenVersao !== claims.versao) {
       throw new HttpError(401, 'Sessão inválida ou expirada.');
     }

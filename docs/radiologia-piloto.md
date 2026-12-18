@@ -1,6 +1,6 @@
 # Radiologia — proposta de regras para o piloto
 
-A prévia demonstra a navegação com dados fictícios. O piloto funcional deve reutilizar os serviços de presença, registro, aprovação e acompanhamento, além das permissões por instituição e vínculo. A separação por curso precisa ser aplicada pela API. O tema laranja identifica a interface de Radiologia.
+A prévia demonstra a navegação com dados fictícios. O piloto funcional reutiliza os serviços de presença, registro, aprovação e acompanhamento, além das permissões por instituição e vínculo. A API separa os cursos em espaços de dados independentes no mesmo banco. O tema laranja identifica a interface de Radiologia.
 
 | Perfil | Regra proposta |
 | --- | --- |
@@ -27,7 +27,7 @@ Conectar os perfis ao login real e criar um cenário fictício de Radiologia com
 
 ## Rodar o piloto local
 
-Na raiz da branch, instale as dependências, execute `npm run db:generate` e inicie `npm run radiologia:dev`. Em outro terminal, inicie o frontend com `npm --prefix web run dev -- --port 5174` e abra `http://127.0.0.1:5174/radiologia.html`.
+Na raiz da branch, instale as dependências, execute `npm run db:generate` e inicie `npm run radiologia:dev`. Em outro terminal, inicie o frontend com `npm --prefix web run dev -- --mode piloto --port 5174` e abra `http://127.0.0.1:5174/`.
 
 A API usa a porta 3004 e cria um banco PGlite em memória na porta 55444. Ao reiniciar, os dados voltam ao cenário inicial, com uma sessão de hoje pronta para chamada e sem presença lançada. Use somente as contas fictícias abaixo, todas com a senha `RadiologiaDemo2026!`.
 
@@ -43,3 +43,11 @@ A API usa a porta 3004 e cria um banco PGlite em memória na porta 55444. Ao rei
 4. Como coordenação, abra **Acompanhamento**. A ficha da estudante deve exibir **4h aprovadas**. Abra **Ver ficha** para conferir autora, versão e conteúdo aprovados.
 
 `npm run radiologia:check` executa esse percurso pela API com autenticação, verifica a recusa de chamada a outra supervisora e compara o total antes e depois da aprovação. Fechamento definitivo e avaliação ficam fora deste piloto. A API local não usa o Supabase.
+
+## Isolamento no banco compartilhado
+
+Cada curso funciona como um espaço separado da escola, com seu próprio identificador de instituição no banco. Turmas, usuários, grupos e fichas continuam protegidos pelo escopo e pelas chaves de instituição existentes. A migration adiciona o curso ao espaço e classifica os espaços existentes como Enfermagem. Nesta versão, cada e-mail pertence a um único espaço e a coordenação acessa somente o curso da própria conta.
+
+Na página inicial, escolha Enfermagem ou Radiologia antes de entrar. A API resolve o curso pela rota e confere o vínculo da conta no banco no login e em cada requisição autenticada. Convites e recuperação de senha também validam o curso. Em hospedagem, o proxy deve encaminhar os dois cursos à mesma API, retirando apenas o prefixo /api.
+
+O piloto local cria os dois cursos no mesmo banco descartável. Para entrar em Enfermagem, use os mesmos endereços fictícios da tabela com enfermagem no lugar de radiologia e a mesma senha. O teste verifica login e token no curso errado, leitura por IDs reais do outro curso, alterações de presença e aprovação cruzadas, além da listagem de acompanhamento.

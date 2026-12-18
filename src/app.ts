@@ -11,7 +11,7 @@ import { ZodError } from 'zod';
 import { createAuthController } from './auth/controller.js';
 import * as users from './usuarios/controller.js';
 import * as imports from './imports/controller.js';
-import { Prisma } from './generated/prisma/client.js';
+import { Prisma, type CursoEstagio } from './generated/prisma/client.js';
 import { HttpError } from './lib/errors.js';
 import { createTokenService } from './auth/token.js';
 import { requireAuth, requireCoordinator } from './auth/middleware.js';
@@ -20,7 +20,15 @@ import { createAcademicRouter } from './academico/routes.js';
 import { createAgendaRouter } from './agenda/routes.js';
 import { createRecordsRouter } from './registros/routes.js';
 
-export function createApp(options: { requireScheduledRecords?: boolean } = {}) {
+export function createSharedApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use('/radiologia', createApp('radiologia', false));
+  app.use(createApp('enfermagem', false));
+  return app;
+}
+
+export function createApp(curso: CursoEstagio = 'enfermagem', allowDemoInbox = true) {
   legalConfig();
   const mailConfig = emailConfig();
   const tokens = createTokenService(process.env.JWT_SECRET);
@@ -28,7 +36,7 @@ export function createApp(options: { requireScheduledRecords?: boolean } = {}) {
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(express.json({ limit: '16kb' }));
-  const auth = requireAuth(tokens);
+  const auth = requireAuth(tokens, curso);
   const limitMessage = { erro: 'Muitas tentativas. Tente novamente mais tarde.' };
   const ipLimiter = () => rateLimit({
     windowMs: 15 * 60 * 1000, limit: 100,
@@ -45,14 +53,14 @@ export function createApp(options: { requireScheduledRecords?: boolean } = {}) {
   app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
   app.use('/auth', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
-  const authentication = createAuthController(tokens);
+  const authentication = createAuthController(tokens, curso);
   app.post('/auth/login', ipLimiter(), loginAccountLimiter, authentication.login);
   app.post('/auth/convites/aceitar', ipLimiter(), authentication.accept);
   const recoveryLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false, message: limitMessage, keyGenerator: (req) => createHash('sha256').update(typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '').digest('hex') });
-  app.get('/auth/opcoes', (_req, res) => { res.json({ recuperacaoDisponivel: mailConfig.mode !== 'disabled', caixaDemonstracao: mailConfig.mode === 'capture' && process.env.DEMO_EMAIL_INBOX === 'true' }); });
-  app.post('/auth/recuperacao', ipLimiter(), recoveryLimiter, recovery.requestRecovery);
-  app.post('/auth/recuperacao/redefinir', ipLimiter(), recovery.reset);
-  if (mailConfig.mode === 'capture' && process.env.DEMO_EMAIL_INBOX === 'true') app.get('/auth/demo-emails', (_req, res) => { res.json({ mensagens: captureInbox() }); });
+  app.get('/auth/opcoes', (_req, res) => { res.json({ recuperacaoDisponivel: mailConfig.mode !== 'disabled', caixaDemonstracao: allowDemoInbox && mailConfig.mode === 'capture' && process.env.DEMO_EMAIL_INBOX === 'true' }); });
+  app.post('/auth/recuperacao', ipLimiter(), recoveryLimiter, (req, res) => recovery.requestRecovery(req, res, curso));
+  app.post('/auth/recuperacao/redefinir', ipLimiter(), (req, res) => recovery.reset(req, res, curso));
+  if (allowDemoInbox && mailConfig.mode === 'capture' && process.env.DEMO_EMAIL_INBOX === 'true') app.get('/auth/demo-emails', (_req, res) => { res.json({ mensagens: captureInbox() }); });
   app.get('/auth/me', auth, authentication.me);
   app.post('/auth/logout', auth, authentication.logout);
   app.use('/legal', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
@@ -78,7 +86,7 @@ export function createApp(options: { requireScheduledRecords?: boolean } = {}) {
   app.patch('/usuarios/:id/ativo', users.active);
 
   app.use('/academico', auth, legal.requireAcknowledgement, (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, createAcademicRouter());
-  app.use('/frequencia', auth, legal.requireAcknowledgement, (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, createRecordsRouter(options));
+  app.use('/frequencia', auth, legal.requireAcknowledgement, (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, createRecordsRouter(curso));
   app.use('/agenda', auth, legal.requireAcknowledgement, (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, createAgendaRouter());
 
   app.use((_req, res) => { res.status(404).json({ erro: 'Rota não encontrada.' }); });

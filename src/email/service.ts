@@ -14,7 +14,11 @@ function decrypt(value: string, key: Buffer): Content { const [iv, tag, cipherte
 
 export async function queueAccessEmail(tx: Transaction, user: { id: string; email: string }, kind: 'convite' | 'recuperacao', token: string, expiraEm: Date) {
   const config = emailConfig(); if (config.mode === 'disabled') return { estado: 'manual' as const };
-  const link = `${config.base}/#${kind === 'convite' ? 'convite' : 'recuperacao'}=${token}`;
+  const { instituicao } = await tx.usuario.findUniqueOrThrow({
+    where: { id: user.id }, select: { instituicao: { select: { curso: true } } },
+  });
+  const path = instituicao.curso === 'radiologia' ? '/radiologia.html' : '/';
+  const link = `${config.base}${path}#${kind === 'convite' ? 'convite' : 'recuperacao'}=${token}`;
   const content = { to: user.email, subject: kind === 'convite' ? 'Seu convite para o Estágio Flow' : 'Recuperação de senha — Estágio Flow', text: `${kind === 'convite' ? 'A coordenação criou seu acesso. Defina sua senha pelo link:' : 'Recebemos uma solicitação de recuperação de senha. Se foi você, defina uma nova senha pelo link:'}\n\n${link}\n\nVálido até ${expiraEm.toISOString()}. Este link é pessoal e de uso único. Não o compartilhe.\nSe você não esperava esta mensagem, ignore-a. Não responda com sua senha.` };
   await repository.enqueue(tx, { id: randomUUID(), usuarioId: user.id, tipo: kind, referenciaHash: digest(token), conteudoCifrado: encrypt(content, config.key), expiraEm });
   return { estado: 'na_fila' as const };

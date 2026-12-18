@@ -1,11 +1,11 @@
 import 'dotenv/config';
-import { createApp } from './app.js';
+import { createSharedApp } from './app.js';
 import { prisma } from './lib/prisma.js';
 import { startEmailWorker } from './email/service.js';
 
 const port = Number(process.env.PORT) || 3000;
 
-const server = createApp().listen(port, () => {
+const server = createSharedApp().listen(port, () => {
   console.log(`API rodando na porta ${port}`);
 });
 const stopEmailWorker = startEmailWorker();
