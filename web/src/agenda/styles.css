@@ -46,3 +46,9 @@
   .attendance-person strong { font-size: 17px; }
   .attendance-save-actions > .button { flex: 1; font-size: 14px; padding-inline: 14px; }
 }
+
+.agenda-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
