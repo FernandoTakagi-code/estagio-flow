@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     server: { port: 5173, strictPort: true, proxy: {
+      '^/api/radiologia(?:/|$)': { target: 'http://127.0.0.1:3004', changeOrigin: false, rewrite: (path) => path.replace(/^\/api\/radiologia/, '') },
       '/api': { target: env.API_PROXY_TARGET || 'http://127.0.0.1:3000', changeOrigin: false, rewrite: (path) => path.replace(/^\/api/, '') },
     } },
     build: { sourcemap: false, rolldownOptions: { input: ['index.html', 'radiologia.html'] } },

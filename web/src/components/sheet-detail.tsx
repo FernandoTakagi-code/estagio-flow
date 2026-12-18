@@ -1,3 +1,4 @@
+import { isRadiology } from '../lib/course';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import type { User } from '../lib/types';
@@ -68,7 +69,7 @@ export function SheetDetail({ id, user, onClose, onChanged }: { id: string; user
       {sheet.fechamento ? <section className="notice"><h3>Ficha fechada</h3><p><strong>Responsável pelo fechamento:</strong> {sheet.fechamento.professoraNome ?? 'Nome indisponível no histórico'}</p>
         <p><strong>COREN no fechamento:</strong> {sheet.fechamento.coren}</p>
         <p><strong>Confirmado em:</strong> {auditDate.format(new Date(sheet.fechamento.criadoEm))}</p>
-        <p><strong>Total no fechamento:</strong> {hours(sheet.fechamento.totalMinutos)} · <strong>Último dia aprovado:</strong> {activityDate.format(new Date(sheet.fechamento.dataUltimoDia))}</p><p>Os registros desta ficha estão bloqueados para alterações.</p></section> : <>
+        <p><strong>Total no fechamento:</strong> {hours(sheet.fechamento.totalMinutos)} · <strong>Último dia aprovado:</strong> {activityDate.format(new Date(sheet.fechamento.dataUltimoDia))}</p><p>Os registros desta ficha estão bloqueados para alterações.</p></section> : isRadiology ? <p className="field-hint">Fechamento definitivo fora do piloto de Radiologia.</p> : <>
         <p className="field-hint">Este fechamento reúne somente as horas deste vínculo. Outros vínculos continuam compondo o total da disciplina. Fechar esta ficha não declara a conclusão da disciplina inteira.</p>
         {user.perfil === 'professora' && <div className="record-form">
           {!user.coren && <p className="form-error">É necessário cadastrar seu COREN antes de fechar.</p>}
@@ -92,7 +93,7 @@ export function SheetDetail({ id, user, onClose, onChanged }: { id: string; user
           {approval.reabertaEm && <p className="field-hint">Reaberta em {auditDate.format(new Date(approval.reabertaEm))}. Esta aprovação não conta no total.</p>}
         </details>)}
       </section>
-      <Assessment id={id} user={user} onChanged={onChanged} />
+      {!isRadiology && <Assessment id={id} user={user} onChanged={onChanged} />}
     </>}
   </Modal>;
 }

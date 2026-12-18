@@ -20,7 +20,7 @@ import { createAcademicRouter } from './academico/routes.js';
 import { createAgendaRouter } from './agenda/routes.js';
 import { createRecordsRouter } from './registros/routes.js';
 
-export function createApp() {
+export function createApp(options: { requireScheduledRecords?: boolean } = {}) {
   legalConfig();
   const mailConfig = emailConfig();
   const tokens = createTokenService(process.env.JWT_SECRET);
@@ -78,7 +78,7 @@ export function createApp() {
   app.patch('/usuarios/:id/ativo', users.active);
 
   app.use('/academico', auth, legal.requireAcknowledgement, (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, createAcademicRouter());
-  app.use('/frequencia', auth, legal.requireAcknowledgement, (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, createRecordsRouter());
+  app.use('/frequencia', auth, legal.requireAcknowledgement, (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, createRecordsRouter(options));
   app.use('/agenda', auth, legal.requireAcknowledgement, (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, createAgendaRouter());
 
   app.use((_req, res) => { res.status(404).json({ erro: 'Rota não encontrada.' }); });

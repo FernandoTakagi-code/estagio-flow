@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as controller from './controller.js';
 import * as assessment from '../avaliacao/controller.js';
 
-export function createRecordsRouter() {
+export function createRecordsRouter(options: { requireScheduledRecords?: boolean } = {}) {
   const router = Router();
   router.get('/painel', controller.panel);
   router.get('/acompanhamento', assessment.monitoring);
@@ -15,7 +15,13 @@ export function createRecordsRouter() {
   router.get('/fichas', controller.sheets);
   router.get('/fichas/:id', controller.sheet);
   router.post('/fichas/:id/fechar', controller.closeSheet);
-  router.post('/registros', controller.create);
+  router.post('/registros', (req, res, next) => {
+    if (options.requireScheduledRecords && !req.body?.sessaoId) {
+      res.status(400).json({ erro: 'Abra a sessão no cronograma para registrar a atividade após a chamada.' });
+      return;
+    }
+    next();
+  }, controller.create);
   router.get('/registros', controller.list);
   router.get('/registros/:id', controller.find);
   router.get('/registros/:id/historico', controller.history);

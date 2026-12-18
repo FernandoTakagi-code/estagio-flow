@@ -1,3 +1,4 @@
+import { isRadiology } from './lib/course';
 import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, LogOut, Plus, RefreshCw } from 'lucide-react';
 import { api, allPages } from './lib/api';
@@ -90,7 +91,7 @@ export function Dashboard({ user, onLogout, onBack }: { user: User; onLogout: ()
     <section className={`hero ${view !== 'overview' ? 'hero-compact' : ''}`}>
       <header className="site-header content-width"><Brand /><nav aria-label="Navegação principal">{([['overview', 'Visão geral'], ['agenda', 'Cronograma'], ['records', student ? 'Meus registros' : 'Registros'], ['sheets', student ? 'Minhas fichas' : 'Grupos e fichas']] as const).map(([key, label]) => <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>)}</nav><div className="header-user"><span className="avatar" title={user.nome}>{initials}</span><Button variant="ghost" size="icon" aria-label="Sair" onClick={async () => { try { await onLogout(); } catch { /* Local session is cleared even if revocation cannot reach the API. */ } }}><LogOut size={19} /></Button></div></header>
       <div className="hero-content content-width"><div className="hero-intro"><h1>{view === 'course' ? 'Carga horária' : view === 'records' ? student ? 'Meus registros' : 'Revisar registros' : view === 'sheets' ? student ? 'Minhas fichas' : 'Grupos e fichas' : student ? 'Meu estágio' : teacher ? 'Meus grupos' : 'Visão da coordenação'}</h1><p className="hero-date">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</p>
-        <div className="hero-actions">{student ? <Button variant="light" onClick={() => setShowNew(true)} disabled={loading}><Plus size={21} />Novo registro</Button> : <Button variant="light" onClick={() => { setStatus('enviado'); setSheetFilter(''); navigate('records'); }}><CheckIcon />{teacher ? 'Revisar enviados' : 'Consultar registros'}</Button>}<Button variant="ghost" className="hero-secondary" onClick={() => navigate('sheets')}>{student ? 'Ver minha ficha' : 'Ver grupos'}<ArrowRight size={18} /></Button></div>
+        <div className="hero-actions">{student ? <Button variant="light" onClick={() => isRadiology ? navigate('agenda') : setShowNew(true)} disabled={loading}><Plus size={21} />{isRadiology ? 'Ver sessões de estágio' : 'Novo registro'}</Button> : <Button variant="light" onClick={() => { setStatus('enviado'); setSheetFilter(''); navigate('records'); }}><CheckIcon />{teacher ? 'Revisar enviados' : 'Consultar registros'}</Button>}<Button variant="ghost" className="hero-secondary" onClick={() => navigate('sheets')}>{student ? 'Ver minha ficha' : 'Ver grupos'}<ArrowRight size={18} /></Button></div>
         {view === 'overview' && <div className="hero-metrics"><div><strong>{student ? hours(metric('enviado').minutos) : metric('enviado').quantidade}</strong><span>Aguardando aprovação</span></div><div><strong>{metric('devolvido').quantidade}<i /></strong><span>{metric('devolvido').quantidade === 1 ? 'Registro para corrigir' : 'Registros para corrigir'}</span></div></div>}
       </div>{view === 'overview' && <ProgressRing student={student} value={student ? panel.minutosAprovadosCurriculo ?? 0 : approved.quantidade} total={student ? panel.cargaHorariaMinutos ?? 0 : count} />}</div>
     </section>
@@ -110,7 +111,7 @@ export function Dashboard({ user, onLogout, onBack }: { user: User; onLogout: ()
         </section>}
       </>}
     </main>
-    <footer className="site-footer content-width"><span><strong>{user.nome}</strong> · {student ? 'Aluna(o) de Enfermagem' : teacher ? 'Professora' : 'Coordenação'}</span><span>Estágio Flow</span></footer>
+    <footer className="site-footer content-width"><span><strong>{user.nome}</strong> · {student ? (isRadiology ? 'Estudante de Radiologia' : 'Aluna(o) de Enfermagem') : teacher ? (isRadiology ? 'Supervisão' : 'Professora') : 'Coordenação'}</span><span>Estágio Flow</span></footer>
     {sheetDetail && <SheetDetail id={sheetDetail} user={user} onClose={() => setSheetDetail(null)} onChanged={refresh} />}
     {showNew && <NewRecord session={recordSession} links={links.filter((link) => !sheets.some((sheet) => sheet.vinculoId === link.id && sheet.fechamento))} onClose={() => { setShowNew(false); setRecordSession(undefined); }} onChanged={refresh} />}{detail && <RecordDetail key={detail.id} initial={detail} user={user} onClose={() => setDetail(null)} onChanged={refresh} />}
   </div>;

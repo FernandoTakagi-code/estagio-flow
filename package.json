@@ -5,6 +5,8 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "radiologia:dev": "tsx scripts/radiologia-piloto.ts",
+    "radiologia:check": "tsx scripts/radiologia-piloto.ts --check",
     "web:dev": "npm --prefix web run dev",
     "web:build": "npm --prefix web run build",
     "web:typecheck": "npm --prefix web run typecheck",
